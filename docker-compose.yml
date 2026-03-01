@@ -1,0 +1,47 @@
+version: "3.9"
+
+
+services:
+  db: # muda como ficar melhor
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: pg7663
+      POSTGRES_DB: todo_api_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    # environment:
+    #   PORT: "8003"
+    #   DATABASE_URL: "postgres://postgres:pg7663@db:5432/todo_api_db?sslmode=disable"
+    ports:
+      - "8003:8003" # muda como ficar melhor
+    env_file:
+      - ./.env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api-tests:
+    build:
+      context: .
+      target: tester # <--- Indica ao Docker para parar no estágio 'tester' do Dockerfile
+    env_file:
+      - ./.env
+    depends_on:
+      db:
+        condition: service_healthy
+
+
+volumes:
+  pgdata:
